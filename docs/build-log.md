@@ -287,3 +287,19 @@ moment (spin = orbit, hero beat) → libration → the Moon as we know it.
   determinism, exact lock (facing error ≡ 0 for t ≥ T_LOCK), audio purity,
   chapter contract, color-script transform, Earth noise determinism +
   seamless longitude, no-clocks/no-random hygiene.
+
+## Moon trilogy review repairs (2026-12-05)
+
+Joined PR #2 with the current main harness fixes, then reproduced and repaired
+all seven unresolved review findings: flat-tier Moon facing, actual totality
+alignment, shader earthshine, wrapped camera look angles, Sun-directed
+umbra, Theia's first surface contact, and the hidden formation Moon's grain
+mask. The existing renderer and canonical camera/color contracts remain.
+
+Verification: 142 existing offline checks plus seven new real-Three geometry
+groups pass; Phase 8 is 61/61 and Phase 9 is 118/118. The seven groups all
+failed before the source repairs. Independent scoped review also passed.
+Browser/GPU and physical-device acceptance remain unverified.
+
+Checkpoint, review-thread mapping, measured geometry and next steps:
+[`reviews/2026-12-05-moon-trilogy.md`](reviews/2026-12-05-moon-trilogy.md).

@@ -39,14 +39,12 @@ function smoothstep01(x) {
   return t * t * (3 - 2 * t);
 }
 
-/** Theia's position at act time t — null once consumed by the impact. */
-export function theiaAt(t) {
-  t = clamp01(t);
-  const { T_IMPACT, EARTH_R } = FORMATION;
-  if (t >= T_IMPACT) return null;
-  const u = t / T_IMPACT; // 0 → 1 along the approach
-  const e = u * u * (3 - 2 * u); // smoothstep: slow far, rushing in late
-  // Approach from deep -X/+Z, arcing down to strike the +X limb at an angle.
+/** The original curved approach, before clipping it at first contact. */
+function approachAt(u) {
+  const { EARTH_R } = FORMATION;
+  const e = u * u * (3 - 2 * u);
+  // Approach from deep -X/-Z. The old endpoint lies inside Earth: it defines
+  // the incoming curve, never a drawable pre-impact center.
   const sx = -950, sy = 210, sz = -520;
   const ix = EARTH_R * 0.82, iy = EARTH_R * 0.30, iz = EARTH_R * 0.18;
   return {
@@ -55,6 +53,47 @@ export function theiaAt(t) {
     y: sy + (iy - sy) * e - Math.sin(u * Math.PI) * 60,
     z: sz + (iz - sz) * e,
   };
+}
+
+/**
+ * Find the FIRST surface contact on the existing curve, once at module load.
+ * Bracket then bisect so the path is preserved and no frame-time solver or
+ * accumulated integration can make a reverse scrub choose a different hit.
+ */
+function firstContact() {
+  const radius = FORMATION.EARTH_R + FORMATION.THEIA_R;
+  const distanceAt = (u) => {
+    const p = approachAt(u);
+    return Math.hypot(p.x, p.y, p.z);
+  };
+  let lo = 0, hi = 1;
+  for (let step = 1; step <= 64; step++) {
+    hi = step / 64;
+    if (distanceAt(hi) <= radius) break;
+    lo = hi;
+  }
+  if (distanceAt(hi) > radius) throw new Error('Theia approach must contact Earth');
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (distanceAt(mid) > radius) lo = mid;
+    else hi = mid;
+  }
+  const center = approachAt(lo);
+  const scale = FORMATION.EARTH_R / Math.hypot(center.x, center.y, center.z);
+  return Object.freeze({
+    pathU: lo,
+    center: Object.freeze(center),
+    point: Object.freeze({ x: center.x * scale, y: center.y * scale, z: center.z * scale }),
+  });
+}
+
+export const FORMATION_CONTACT = firstContact();
+
+/** Theia reaches first contact exactly at T_IMPACT, then is consumed. */
+export function theiaAt(t) {
+  t = clamp01(t);
+  if (t >= FORMATION.T_IMPACT) return null;
+  return approachAt((t / FORMATION.T_IMPACT) * FORMATION_CONTACT.pathU);
 }
 
 /** Impact flash pulse — a tight gaussian on the collision moment. */

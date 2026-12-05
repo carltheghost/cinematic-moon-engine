@@ -29,7 +29,7 @@ import { makeNoiseTable, bakeEarthCanvas } from '../tidallock/earth.js';
 import { createAudioDriver } from '../tidallock/audio-driver.js';
 import { audioCueAt } from './audio-cues.js';
 import {
-  dirFromAzEl, lookAtPoint, lookAtOrigin, resampleScript, makeChapter,
+  dirFromAzEl, lookAtPoint, lookAtOrigin, resampleScript, makeChapter, unwrapChapterLooks,
 } from '../scene-helpers.js';
 
 /* ------------------------------------------------------------------ */
@@ -43,13 +43,13 @@ const TILT_FOCUS = moonPosAt(0.5);
 const BLOOD_FOCUS = moonPosAt(2 / 3);
 const RED_FOCUS = moonPosAt(5 / 6);
 
-export const ECLIPSE_CHAPTERS = Object.freeze([
+export const ECLIPSE_CHAPTERS = unwrapChapterLooks([
   makeChapter(1, 'The Alignment',
     'Three bodies, one line — the Moon slides between Earth and Sun, and its shadow reaches for the Earth.',
     { az: 0.50, el: 0.28, dist: 1250, ...lookAtPoint(0.50, 0.28, 1250, ALIGN_FOCUS), fov: 58 }, 1.00),
   makeChapter(2, 'Totality',
     'Day becomes night. The Moon covers the Sun — and the corona blazes, the Sun\'s atmosphere laid bare.',
-    { az: 0.12, el: 0.14, dist: 175, ...lookAtPoint(0.12, 0.14, 175, SUN_POS), fov: 55 }, 0.92),
+    { az: 0, el: 0, dist: 175, ...lookAtPoint(0, 0, 175, SUN_POS), fov: 55 }, 0.92),
   makeChapter(3, 'The Shadow Races',
     'The shadow sweeps across the Earth faster than a jet — totality lasts minutes, then the shadow moves on.',
     { az: 1.10, el: 0.30, dist: 950, ...lookAtOrigin(1.10, 0.30), fov: 54 }, 1.00),
@@ -192,7 +192,8 @@ export function decorateEclipses({ moon, env, post, postm, camera, scene, render
   }
 
   /* --- Shadow cones (cinematic license on width; node geometry honest). --- */
-  // Moon's umbra: apex at the Moon, base (r=10) at Earth; swung per frame.
+  // Moon's umbra: starts at the Moon and extends away from the Sun.
+  // It reaches Earth only when the three bodies align.
   const umbraGeo = new THREE.ConeGeometry(10, E.MOON_ORBIT, 32, 1, true);
   umbraGeo.translate(0, -E.MOON_ORBIT / 2, 0); // apex at origin, base at -Y
   umbraGeo.rotateZ(-Math.PI / 2);             // extends along -X
@@ -203,6 +204,8 @@ export function decorateEclipses({ moon, env, post, postm, camera, scene, render
   const umbra = new THREE.Mesh(umbraGeo, umbraMat);
   umbra.frustumCulled = false;
   scene.add(umbra);
+  const umbraAxis = new THREE.Vector3(-1, 0, 0);
+  const shadowDirection = new THREE.Vector3();
   // Earth's umbra: wide (r=60) at Earth, tapering far past the Moon. Static.
   const earthUmbraGeo = new THREE.ConeGeometry(E.EARTH_R, 1482, 48, 1, true);
   earthUmbraGeo.rotateZ(Math.PI / 2); // apex → -X, base → +X
@@ -275,11 +278,12 @@ export function decorateEclipses({ moon, env, post, postm, camera, scene, render
 
     // The Moon on its inclined orbit, tidally locked (one face to Earth).
     orbitPivot.position.set(st.moonX, st.moonY, st.moonZ);
-    moon.group.rotation.y = -st.moonAngle;
+    moon.setSpin(st.moonAngle, camera);
 
-    // The Moon's umbra swings with it, always reaching for Earth.
+    // Shadow rays travel away from the Sun, including the orbit's Y tilt.
     umbra.position.set(st.moonX, st.moonY, st.moonZ);
-    umbra.rotation.y = -st.moonAngle;
+    shadowDirection.set(st.moonX - E.SUN_DIST, st.moonY, st.moonZ).normalize();
+    umbra.quaternion.setFromUnitVectors(umbraAxis, shadowDirection);
     umbraMat.opacity = 0.08 + 0.22 * st.solar + 0.12 * st.penumbra;
 
     // Earth's umbra deepens as the blood moon comes.

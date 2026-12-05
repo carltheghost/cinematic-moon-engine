@@ -21,12 +21,12 @@
  */
 
 import { Rng } from '../../engine/seed.js';
-import { FORMATION, formationState, theiaAt } from './formation.js';
+import { FORMATION, FORMATION_CONTACT, formationState, theiaAt } from './formation.js';
 import { makeNoiseTable, fbm } from '../tidallock/earth.js';
 import { createAudioDriver } from '../tidallock/audio-driver.js';
 import { audioCueAt } from './audio-cues.js';
 import {
-  dirFromAzEl, lookAtPoint, lookAtOrigin, resampleScript, makeChapter,
+  dirFromAzEl, lookAtPoint, lookAtOrigin, resampleScript, makeChapter, unwrapChapterLooks,
 } from '../scene-helpers.js';
 
 /* ------------------------------------------------------------------ */
@@ -43,13 +43,12 @@ const THEIA_MID = theiaAt(1 / 6);      // the approach, mid-chapter 2
 const MIDPOINT_T0 = {
   x: THEIA_T0.x / 2, y: THEIA_T0.y / 2, z: THEIA_T0.z / 2,
 };
-const IMPACT_PT = {
-  x: FORMATION.EARTH_R * 0.82,
-  y: FORMATION.EARTH_R * 0.30,
-  z: FORMATION.EARTH_R * 0.18,
-};
+const IMPACT_PT = FORMATION_CONTACT.point;
+// See the incoming limb: placing the flash on the correct surface must not
+// leave it occluded on Earth's far side from the collision chapter camera.
+const IMPACT_AZ = Math.atan2(IMPACT_PT.z, IMPACT_PT.x) + Math.PI * 2;
 
-export const FORMATION_CHAPTERS = Object.freeze([
+export const FORMATION_CHAPTERS = unwrapChapterLooks([
   makeChapter(1, 'Two Worlds',
     'Four and a half billion years ago: the young Earth — and Theia, a Mars-sized world falling toward it.',
     { az: 0.75, el: 0.22, dist: 1350, ...lookAtPoint(0.75, 0.22, 1350, MIDPOINT_T0), fov: 58 }, 0.95),
@@ -58,7 +57,7 @@ export const FORMATION_CHAPTERS = Object.freeze([
     { az: 0.90, el: 0.18, dist: 760, ...lookAtPoint(0.90, 0.18, 760, THEIA_MID), fov: 55 }, 1.00),
   makeChapter(3, 'The Collision',
     'Impact. In an instant the energy melts both worlds — Theia is consumed, and the Earth is remade.',
-    { az: 1.30, el: 0.24, dist: 430, ...lookAtPoint(1.30, 0.24, 430, IMPACT_PT), fov: 52 }, 1.15),
+    { az: IMPACT_AZ, el: 0.24, dist: 430, ...lookAtPoint(IMPACT_AZ, 0.24, 430, IMPACT_PT), fov: 52 }, 1.15),
   makeChapter(4, 'The Debris Disk',
     'Vaporized rock settles into a glowing ring — the ruins of two worlds, orbiting as one.',
     { az: 1.80, el: 0.30, dist: 560, ...lookAtOrigin(1.80, 0.30), fov: 54 }, 1.08),

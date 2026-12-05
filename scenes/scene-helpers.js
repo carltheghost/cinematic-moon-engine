@@ -31,6 +31,25 @@ export function lookAtOrigin(az, el) {
   return { lookAz: az + Math.PI, lookEl: -el };
 }
 
+/**
+ * Keep equivalent look directions on adjacent 2π branches. Scene data owns
+ * this choice; the engine's frozen scalar interpolation stays unchanged.
+ * Each invocation is independent of render order and never mutates inputs.
+ */
+export function unwrapChapterLooks(chapters) {
+  let previous;
+  const turn = Math.PI * 2;
+  return Object.freeze(chapters.map((chapter, i) => {
+    const raw = chapter.camera.lookAz;
+    const lookAz = i === 0 ? raw : raw + Math.round((previous - raw) / turn) * turn;
+    previous = lookAz;
+    return Object.freeze({
+      ...chapter,
+      camera: Object.freeze({ ...chapter.camera, lookAz }),
+    });
+  }));
+}
+
 /* PURE: linear resample of a keyframe color script to n frames (n ≥ 2). */
 export function resampleScript(baseScript, n) {
   const m = baseScript.length;

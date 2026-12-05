@@ -52,8 +52,9 @@ const eq = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
   check('formation: theia exists before impact', F.theiaAt(0.1) !== null);
   check('formation: theia consumed at/after impact',
     F.theiaAt(T_IMPACT) === null && F.theiaAt(0.9) === null);
-  const d0 = Math.hypot(F.theiaAt(0).x - EARTH_R * 0.82, F.theiaAt(0).z - EARTH_R * 0.18);
-  const d1 = Math.hypot(F.theiaAt(0.25).x - EARTH_R * 0.82, F.theiaAt(0.25).z - EARTH_R * 0.18);
+  const distanceToEarth = (p) => Math.hypot(p.x, p.y, p.z);
+  const d0 = distanceToEarth(F.theiaAt(0));
+  const d1 = distanceToEarth(F.theiaAt(0.25));
   check('formation: theia approaches (distance shrinks)', d1 < d0, `${d0.toFixed(0)} → ${d1.toFixed(0)}`);
 
   // The impact pulse.
@@ -100,6 +101,9 @@ const eq = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
   const offMax = Math.sin(TILT) * MOON_ORBIT;
   let peak = 0;
   for (let i = 0; i <= 200; i++) peak = Math.max(peak, E.nodeOffsetAt(i / 200));
+  // Chapter-aligned nodes need not fall on the uniform sample grid. Include
+  // their analytic quarter-orbit extrema; retain the original 1e-9 tolerance.
+  for (const t of [T_SOLAR + 0.25, T_SOLAR + 0.75]) peak = Math.max(peak, E.nodeOffsetAt(t));
   check('eclipses: the tilt lifts the Moon ~34 units off the line',
     peak > 30 && peak < 40 && Math.abs(peak - offMax) < 1e-9, `peak=${peak.toFixed(1)}`);
 
@@ -288,7 +292,10 @@ const eq = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
     const cam = ch.camera;
     const cp = dirFromAzEl(cam.az, cam.el);
     const C = [cp[0] * cam.dist, cp[1] * cam.dist, cp[2] * cam.dist];
-    const f0 = dirFromAzEl(cam.lookAz, cam.lookEl);
+    const look = dirFromAzEl(cam.lookAz, cam.lookEl);
+    // Match createCamera.evaluateAt: lookTarget is an absolute point on the
+    // radius-1000 sphere, not a direction applied at the camera position.
+    const f0 = [look[0] * 1000 - C[0], look[1] * 1000 - C[1], look[2] * 1000 - C[2]];
     const fl = Math.hypot(f0[0], f0[1], f0[2]);
     const f = [f0[0] / fl, f0[1] / fl, f0[2] / fl];
     let rx = f[2], ry = 0, rz = -f[0];
@@ -306,12 +313,11 @@ const eq = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
   }
 
   // Focus point per chapter, from each scene's own pure state.
-  const { EARTH_R } = F.FORMATION;
   const theia0 = F.theiaAt(0);
   const formationFocus = [
     [theia0.x / 2, theia0.y / 2, theia0.z / 2],
     [F.theiaAt(1 / 6).x, F.theiaAt(1 / 6).y, F.theiaAt(1 / 6).z],
-    [EARTH_R * 0.82, EARTH_R * 0.30, EARTH_R * 0.18],
+    [F.FORMATION_CONTACT.point.x, F.FORMATION_CONTACT.point.y, F.FORMATION_CONTACT.point.z],
     [0, 0, 0],
     [F.formationState(4 / 6).moonX, 0, F.formationState(4 / 6).moonZ],
     [F.formationState(5 / 6).moonX, 0, F.formationState(5 / 6).moonZ],

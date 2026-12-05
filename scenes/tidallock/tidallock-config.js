@@ -259,8 +259,6 @@ export function decorateTidal({ moon, env, post, postm, camera, scene, renderer,
   // group scale is still set so the visual size is right either way.
   if (typeof moon.setMoonScale === 'function') moon.setMoonScale(T.MOON_R / 151);
   moon.group.scale.setScalar(T.MOON_R / 151);
-  // Scratch vector for the disc-tier billboard below (no per-frame alloc).
-  const camWorld = new THREE.Vector3();
   // Dramatic side-light for the documentary Moon (overrides the host's full-moon rig).
   {
     const sunDir = new THREE.Vector3(0.75, 0.38, 0.55).normalize();
@@ -378,21 +376,7 @@ export function decorateTidal({ moon, env, post, postm, camera, scene, renderer,
     // while the sphere tiers rotate normally.
     const spin = st.spinAngle + st.libration;
     spinPivot.rotation.y = -spin;
-    let disc = null;
-    moon.group.traverse((o) => {
-      if (disc || !o.isMesh || !o.geometry || !o.geometry.isCircleGeometry) return;
-      let p = o, vis = true;
-      while (p && p !== scene) { if (!p.visible) { vis = false; break; } p = p.parent; }
-      if (vis) disc = o;
-    });
-    if (disc) {
-      camera.getWorldPosition(camWorld);
-      disc.lookAt(camWorld);   // +Z (the disc normal) faces the camera…
-      disc.rotateZ(spin);      // …and the surface turns in-plane with the spin
-      moon.group.rotation.set(0, 0, 0);
-    } else {
-      moon.group.rotation.y = -spin;
-    }
+    moon.setSpin(spin, camera);
     // Tidal bulges ride the Earth line with the friction lag — the bulge
     // LEADS (see bulgeRotationY): Earth's pull on the leading bulge is the
     // braking torque.

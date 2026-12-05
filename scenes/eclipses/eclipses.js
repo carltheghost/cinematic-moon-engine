@@ -25,8 +25,8 @@
  */
 
 export const ECLIPSE = Object.freeze({
-  T_SOLAR: 0.16,     // total solar eclipse peak (≈ ch2 keyframe)
-  T_LUNAR: 0.66,     // total lunar eclipse peak (= ch5 keyframe, 2/3)
+  T_SOLAR: 1 / 6,    // total solar eclipse peak = ch2 keyframe
+  T_LUNAR: 2 / 3,    // total lunar eclipse peak = ch5 keyframe, half an orbit later
   TILT: 0.0897,      // lunar orbit inclination, rad (5.14°)
   SUN_DIST: 4200,    // Sun distance (scene units)
   SUN_R: 230,        // Sun radius

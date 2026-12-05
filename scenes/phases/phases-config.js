@@ -26,7 +26,7 @@ import { PHASES, phaseState, moonPosAt } from './phases.js';
 import { createAudioDriver } from '../tidallock/audio-driver.js';
 import { audioCueAt } from './audio-cues.js';
 import {
-  dirFromAzEl, lookAtPoint, resampleScript, makeChapter,
+  dirFromAzEl, lookAtPoint, resampleScript, makeChapter, unwrapChapterLooks,
 } from '../scene-helpers.js';
 
 /* ------------------------------------------------------------------ */
@@ -43,7 +43,7 @@ function phaseChapter(i, name, role, exposure) {
     { az, el, dist, ...lookAtPoint(az, el, dist, mp), fov: 22 }, exposure);
 }
 
-export const PHASES_CHAPTERS = Object.freeze([
+export const PHASES_CHAPTERS = unwrapChapterLooks([
   phaseChapter(0, 'New Moon',
     'Between Earth and Sun — the night side faces us, and the Moon vanishes into the glare.', 1.00),
   phaseChapter(1, 'Waxing Crescent',
@@ -132,15 +132,6 @@ export function decoratePhases({ moon, env, post, postm, camera, scene, renderer
       moon.setSunDirection(new THREE.Vector3(sd.x, sd.y, sd.z).normalize());
   }
 
-  /* --- Earthshine: the real ghost light, Earth → Moon. --- */
-  const shineTarget = new THREE.Object3D();
-  scene.add(shineTarget);
-  const earthshine = new THREE.DirectionalLight(0x8fb4ff, 0);
-  earthshine.position.set(0, 0, 0);
-  earthshine.target = shineTarget;
-  scene.add(earthshine);
-  scene.add(new THREE.AmbientLight(0x11151d, 0.35));
-
   /* --- The Sun's glare behind the new moon (fades as the disc lights). --- */
   const glareCv = document.createElement('canvas');
   glareCv.width = 256; glareCv.height = 256;
@@ -191,11 +182,11 @@ export function decoratePhases({ moon, env, post, postm, camera, scene, renderer
 
     // The Moon circles Earth, tidally locked — one face for the whole month.
     orbitPivot.position.set(st.moonX, st.moonY, st.moonZ);
-    moon.group.rotation.y = -st.moonAngle;
+    moon.setSpin(st.moonAngle, camera);
 
-    // Earthshine ghosts the dark limb near new moon.
-    shineTarget.position.set(st.moonX, st.moonY, st.moonZ);
-    earthshine.intensity = st.earthshine * 1.6;
+    // The engine's custom shader does not consume Three.js scene lights.
+    // Drive its owned earthshine uniform, brightest near new moon.
+    moon.setEarthshine(st.earthshine * 1.6);
 
     // The Sun's glare burns behind the new moon, gone by first quarter.
     glare.material.opacity = (1 - st.illumination) * 0.55;
