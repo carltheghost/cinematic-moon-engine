@@ -1,0 +1,151 @@
+{
+  "schema": "moon-trilogy-review-receipt-v1",
+  "date": "2026-12-05",
+  "repository": "carltheghost/cinematic-moon-engine",
+  "pull_request": 2,
+  "original_pr_head": "f1d7b0ae8f143db640944496f84248fde9d6de78",
+  "joined_main": "43f7ba266f513aee3c502481bd6de6c5ce7c200b",
+  "baseline_commit": "4c9635239eff92239a76c078504f8a65df32d499",
+  "reviews": [
+    {
+      "thread_id": "PRRT_kwDOUhZUIc6o-gCd",
+      "repair": "tier-aware Moon spin and billboard ownership",
+      "local_regression": "passed",
+      "remote_resolution": "not changed"
+    },
+    {
+      "thread_id": "PRRT_kwDOUhZUIc6o-gCr",
+      "repair": "chapter-aligned totality observer",
+      "local_regression": "passed",
+      "remote_resolution": "not changed"
+    },
+    {
+      "thread_id": "PRRT_kwDOUhZUIc6o-gCv",
+      "repair": "phase earthshine shader uniform",
+      "local_regression": "passed",
+      "remote_resolution": "not changed"
+    },
+    {
+      "thread_id": "PRRT_kwDOUhZUIc6o-gC0",
+      "repair": "continuous scene look-angle branches",
+      "local_regression": "passed",
+      "remote_resolution": "not changed"
+    },
+    {
+      "thread_id": "PRRT_kwDOUhZUIc6o-gC6",
+      "repair": "Sun-to-Moon shadow direction",
+      "local_regression": "passed",
+      "remote_resolution": "not changed"
+    },
+    {
+      "thread_id": "PRRT_kwDOUhZUIc6o-gDA",
+      "repair": "first surface contact and flash position",
+      "local_regression": "passed",
+      "remote_resolution": "not changed"
+    },
+    {
+      "thread_id": "PRRT_kwDOUhZUIc6o-gDD",
+      "repair": "hidden Moon post mask disabled",
+      "local_regression": "passed",
+      "remote_resolution": "not changed"
+    }
+  ],
+  "tests": {
+    "baseline_existing_offline": 142,
+    "final_existing_offline": 142,
+    "failure_first_groups": {
+      "before_failed": 7,
+      "after_passed": 7
+    },
+    "phase8": {
+      "passed": 61,
+      "failed": 0
+    },
+    "phase9": {
+      "passed": 118,
+      "failed": 0
+    },
+    "determinism_source_gate": "passed",
+    "syntax": "passed",
+    "whitespace": "passed",
+    "independent_review": "passed; seven groups independently rerun"
+  },
+  "regression_source_sha256": "5295be40bc9c096836044fff85aff85ddd2c7635a9ec8a6f5bb7f0b3bc436c21",
+  "geometry_measurements": {
+    "trajectoryComparison": {
+      "samples": 1024,
+      "maxDifferenceSceneUnits": 2.898457019905882e-13,
+      "reference": "original approach evaluated at retimed contact parameter; no geometry replacement"
+    },
+    "firstContact": {
+      "pathU": 0.7823818523635774,
+      "center": {
+        "x": -72.16403388048025,
+        "y": 3.422115302088308,
+        "z": -53.67160646893416
+      },
+      "point": {
+        "x": -48.1093559203201,
+        "y": 2.281410201392202,
+        "z": -35.78107097928939
+      }
+    },
+    "firstContactDistance": 90.00000000000013,
+    "flashSurfaceRadius": 60,
+    "totality": {
+      "actTime": 0.16666666666666666,
+      "camera": {
+        "x": 175,
+        "y": 0,
+        "z": 0
+      },
+      "centerSeparationRadians": 0,
+      "moonAngularRadius": 0.080085580033659,
+      "sunAngularRadius": 0.057174001080663006,
+      "coverMarginRadians": 0.02291157895299599
+    },
+    "maxAdjacentLookTurn": {
+      "formation": 3.0705536111807445,
+      "eclipses": 2.484197674380777,
+      "phases": 0.7853981633974492
+    }
+  },
+  "unchanged_baseline_paths": [
+    "engine/camera.js",
+    "engine/chapters.js",
+    "engine/post.js",
+    "engine/presentation.js",
+    "index.html",
+    "vendor/three/three.module.js"
+  ],
+  "log_receipts": {
+    "geometry-before.log": {
+      "sha256": "1f92a72804dac46efad41864c610c0bdf7fe500282704613a1655e637ec031a6",
+      "bytes": 7788
+    },
+    "geometry-after.log": {
+      "sha256": "378d9c87c69685cec3894203ecbdb8388da004e18c6dbd4dda306ba001fa27bc",
+      "bytes": 819
+    },
+    "harness-after.log": {
+      "sha256": "8a6d081b845cf938634cef6c2d895819708569b35aa57b35f770fd354bc39786",
+      "bytes": 1438
+    },
+    "phase8-after.log": {
+      "sha256": "6d8da92cc4d98915a5c32327537864536e0aa7d4a0410b9d967f3f582b0983eb",
+      "bytes": 3105
+    },
+    "phase9-after.log": {
+      "sha256": "9f73f75b56e7cc7bc0cd7586801630b996380a94129e129b61cc7302a1844ab8",
+      "bytes": 6203
+    }
+  },
+  "unverified": [
+    "WebGL pixels and screenshot determinism",
+    "browser touch/keyboard/reduced-motion interactions",
+    "audio playback",
+    "physical phone and GPU performance"
+  ],
+  "remote_actions": [],
+  "next_step": "Integrating owner publishes the tested source on existing PR2, then runs supported browser and live/device acceptance without changing access settings."
+}

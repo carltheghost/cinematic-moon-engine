@@ -444,7 +444,7 @@ export const COLOR_SCRIPT = Object.freeze([
   }),
 ]);
 
-/** Fixed earthshine: neutral / slight-cool +0.12 floor. colorTemp NEVER touches it. */
+/** Default earthshine: neutral / slight-cool +0.12 floor. colorTemp NEVER touches it. */
 export const EARTHSHINE = Object.freeze([0.140, 0.145, 0.155]);
 
 /** Blood-moon ramp for setEclipse() (Phase 6 eclipse act): deep red, dimmed disc. */
@@ -670,9 +670,8 @@ export function buildMoon(rng = new Rng(7), opts = {}) {
     });
   }
 
-  // NOTE: both meshes share ONE uniforms object per material instance; the two
-  // materials each get their own uniform INSTANCES via {...uniforms} spread —
-  // setChapter writes to both (kept in the materials list).
+  // The material dictionaries are distinct; their base uniform entries are
+  // shared. Setters assign absolute values so replay never compounds a gain.
   const sphereMat = makeMaterial(MOON_VERT);
   const discMat = makeMaterial(DISC_VERT, { uSphereR: { value: radius } });
   const materials = [sphereMat, discMat];
@@ -687,6 +686,7 @@ export function buildMoon(rng = new Rng(7), opts = {}) {
   const discGeo = new THREE.CircleGeometry(radius, 96);
   const disc = new THREE.Mesh(discGeo, discMat);
   disc.visible = false;
+  const spinCameraWorld = new THREE.Vector3();
 
   // --- Halo sprites: universal baseline, EVERY tier (D1). ---
   // Tight ~1.6× disc, wide ~3.5× disc; warm tint follows colorTemp.
@@ -793,6 +793,25 @@ export function buildMoon(rng = new Rng(7), opts = {}) {
       for (const m of materials) m.uniforms.uSunDir.value.copy(v).normalize();
       return this;
     },
+    /** Scene-owned phase gain; the canonical Moon keeps its default floor. */
+    setEarthshine(gain) {
+      if (!Number.isFinite(gain) || gain < 0) throw new RangeError('earthshine gain must be finite and nonnegative');
+      for (const m of materials) m.uniforms.uEarthshine.value.set(
+        EARTHSHINE[0] * gain, EARTHSHINE[1] * gain, EARTHSHINE[2] * gain
+      );
+      return this;
+    },
+    /** Axis spin on spheres; camera-facing in-plane spin on flat tiers. */
+    setSpin(angle, camera) {
+      // Reset the parent BEFORE lookAt, including after a sphere→disc switch.
+      group.rotation.set(0, state.meshMode === 'disc' ? 0 : -angle, 0);
+      if (disc.visible) {
+        camera.getWorldPosition(spinCameraWorld);
+        disc.lookAt(spinCameraWorld);
+        disc.rotateZ(angle);
+      }
+      return this;
+    },
     /** Moon scale (chapters drive this in Phase 4; ambient ≤ 10% vh). */
     setMoonScale(s) { state.scale = s; group.scale.setScalar(s); return this; },
     setMeshMode(mode) {
@@ -813,6 +832,12 @@ export function buildMoon(rng = new Rng(7), opts = {}) {
      * post.setMoonMask(centerUv, radiusPx) every frame (grain moon-mask).
      */
     projectedDisc(camera, cssW, cssH) {
+      // A hidden owner (formation replaces this Moon) must not leave a phantom
+      // grain exclusion behind. Radius zero is the post shader's disable value.
+      for (let owner = group; owner; owner = owner.parent) {
+        if (!owner.visible) return { x: 0, y: 0, rPx: 0, ndcZ: 1 };
+      }
+      if (!sphere.visible && !disc.visible) return { x: 0, y: 0, rPx: 0, ndcZ: 1 };
       const wp = new THREE.Vector3();
       sphere.getWorldPosition(wp);
       const dist = camera.position.distanceTo(wp);
